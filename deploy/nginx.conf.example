@@ -1,0 +1,59 @@
+# Example Nginx configuration for karthikbingi.com
+# Supports reverse-proxying the Node/Express server on 127.0.0.1:3000
+# After placing in /etc/nginx/sites-available/karthikbingi.com, enable HTTPS with:
+#   sudo certbot --nginx -d karthikbingi.com -d www.karthikbingi.com
+
+server {
+    listen 80;
+    listen [::]:80;
+    server_name karthikbingi.com www.karthikbingi.com;
+
+    # Redirect HTTP to HTTPS once TLS certificates are provisioned
+    return 301 https://karthikbingi.com$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name karthikbingi.com www.karthikbingi.com;
+
+    # Managed by Certbot (Let's Encrypt)
+    ssl_certificate     /etc/letsencrypt/live/karthikbingi.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/karthikbingi.com/privkey.pem;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_prefer_server_ciphers on;
+
+    # Security Headers
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    # Compression
+    gzip on;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+    gzip_min_length 1024;
+
+    # Option A: Reverse Proxy to Node.js / Docker container (recommended for /api/contact & /api/github)
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 30s;
+    }
+
+    location /health {
+        proxy_pass http://127.0.0.1:3000/health;
+        access_log off;
+    }
+
+    # Option B: Static-only hosting (uncomment below and remove Option A if serving dist/ directly)
+    # root /var/www/karthikbingi.com;
+    # index index.html;
+    # location / {
+    #     try_files $uri $uri/ /index.html;
+    # }
+}

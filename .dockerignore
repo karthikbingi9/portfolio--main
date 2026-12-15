@@ -1,0 +1,14 @@
+.git
+.github
+.playwright-cli
+node_modules
+dist
+coverage
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+README.md
+Jenkinsfile
+deploy
